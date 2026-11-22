@@ -84,6 +84,14 @@ SUMMARY:HAMILTON PANTHERS JUNIORS U18 Girls v Knaresborough Town U18 Women
 DESCRIPTION:Upcoming fixture
 END:VEVENT
 BEGIN:VEVENT
+UID:121226_1030_KnaresboroughTownU18Women_FulfordFootballClubU18Ladies@knaresborough-town-u18-calendar
+DTSTART;TZID=Europe/London:20261212T103000
+DTEND;TZID=Europe/London:20261212T123000
+SUMMARY:Knaresborough Town U18 Women v Fulford Football Club U18 Ladies
+DESCRIPTION:Upcoming fixture
+URL:https://fulltime.thefa.com/displayFixture.html?id=30325660
+END:VEVENT
+BEGIN:VEVENT
 UID:090127_1030_DunningtonU18_KnaresboroughTownU18Women@knaresborough-town-u18-calendar
 DTSTART;TZID=Europe/London:20270109T103000
 DTEND;TZID=Europe/London:20270109T123000
