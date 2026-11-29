@@ -70,11 +70,12 @@ SUMMARY:NORTHALLERTON TOWN JUNIORS U18 Girls 1 - 8 Knaresborough Town U18 Women
 DESCRIPTION:Result
 END:VEVENT
 BEGIN:VEVENT
-UID:281126_1030_KnaresboroughTownU18Women_NORTHALLERTONTOWNJUNIORSU18Girls@knaresborough-town-u18-calendar
+UID:281126_1030_KnaresboroughTownU18Women_NorthallertonTownU18Girls@knaresborough-town-u18-calendar
 DTSTART;TZID=Europe/London:20261128T103000
 DTEND;TZID=Europe/London:20261128T123000
-SUMMARY:Knaresborough Town U18 Women v NORTHALLERTON TOWN JUNIORS U18 Girls
-DESCRIPTION:Upcoming fixture
+SUMMARY:Knaresborough Town U18 Women 1 - 4 Northallerton Town U18 Girls
+DESCRIPTION:Result
+URL:https://fulltime.thefa.com/displayFixture.html?id=30325675
 END:VEVENT
 BEGIN:VEVENT
 UID:051226_1030_HAMILTONPANTHERSJUNIORSU18Girls_KnaresboroughTownU18Women@knaresborough-town-u18-calendar
@@ -89,7 +90,6 @@ DTSTART;TZID=Europe/London:20261212T103000
 DTEND;TZID=Europe/London:20261212T123000
 SUMMARY:Knaresborough Town U18 Women v Fulford Football Club U18 Ladies
 DESCRIPTION:Upcoming fixture
-URL:https://fulltime.thefa.com/displayFixture.html?id=30325660
 END:VEVENT
 BEGIN:VEVENT
 UID:090127_1030_DunningtonU18_KnaresboroughTownU18Women@knaresborough-town-u18-calendar
