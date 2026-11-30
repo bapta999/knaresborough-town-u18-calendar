@@ -15,6 +15,25 @@ RESULTS_URL = (
     "&selectedSeason=158072627"
 )
 
+# This page includes fixtures related to the team across competitions,
+# rather than being restricted to the league fixture group.
+ALL_FIXTURES_URL = (
+    "https://fulltime.thefa.com/fixtures.html"
+    "?selectedSeason=158072627"
+    "&selectedFixtureGroupAgeGroup=0"
+    "&selectedFixtureGroupKey="
+    "&selectedDateCode=all"
+    "&selectedClub="
+    "&selectedTeam=241163241"
+    "&selectedRelatedFixtureOption=3"
+    "&selectedFixtureDateStatus="
+    "&selectedFixtureStatus="
+    "&previousSelectedFixtureGroupAgeGroup="
+    "&previousSelectedFixtureGroupKey="
+    "&previousSelectedClub="
+    "&itemsPerPage=25"
+)
+
 OUTPUT = Path("docs/knaresborough-town-u18-women.ics")
 
 TEAM_NAMES = [
@@ -24,8 +43,13 @@ TEAM_NAMES = [
 
 TEAM_PAGE_URL = "https://r.jina.ai/" + TEAM_URL
 RESULTS_PAGE_URL = "https://r.jina.ai/" + RESULTS_URL
+ALL_FIXTURES_PAGE_URL = "https://r.jina.ai/" + ALL_FIXTURES_URL
 
 LONDON_TZ = ZoneInfo("Europe/London")
+
+REQUEST_HEADERS = {
+    "User-Agent": "Mozilla/5.0"
+}
 
 
 def clean_name(value):
@@ -63,10 +87,23 @@ def normalise_team_name(name):
 
 def result_identity_name(name):
     """
-    Conservative identity used for deduplication.
+    Identity used for deduplication.
     Original display names are retained in the calendar.
+
+    Fulford appears under two names in the source pages:
+      Fulford U18 Girls
+      Fulford Football Club U18 Ladies
+
+    These are treated as the same opponent for deduplication.
     """
     name = normalise_team_name(name).upper()
+
+    # Handle the two Fulford naming variations seen in the results.
+    if (
+        "FULFORD" in name
+        and re.search(r'\bU18\b', name)
+    ):
+        return "FULFORD U18"
 
     for word in (
         r'\bFC\b',
@@ -471,14 +508,12 @@ def validate_source_page(text, label):
     if len(text.strip()) < 5000:
         raise RuntimeError(
             f"{label} is only {len(text)} characters; "
-            "likely a block/challenge page. "
-            "The existing calendar has NOT been overwritten."
+            "likely a block/challenge page."
         )
 
     if "knaresborough" not in lowered:
         raise RuntimeError(
-            f"{label} does not contain the expected team name. "
-            "The existing calendar has NOT been overwritten."
+            f"{label} does not contain the expected team name."
         )
 
     blocked_phrases = (
@@ -497,8 +532,7 @@ def validate_source_page(text, label):
 
     if found:
         raise RuntimeError(
-            f"{label} appears to be blocked: {', '.join(found)}. "
-            "The existing calendar has NOT been overwritten."
+            f"{label} appears to be blocked: {', '.join(found)}."
         )
 
 
@@ -628,6 +662,59 @@ def is_future_fixture(fixture, now):
     return dt >= now
 
 
+def download_required_page(url, label):
+    """
+    Download and validate a required source page.
+    Failure here stops the run before the existing calendar is overwritten.
+    """
+    response = requests.get(
+        url,
+        timeout=60,
+        headers=REQUEST_HEADERS
+    )
+
+    response.raise_for_status()
+    page_text = response.text
+
+    print(f"{label} characters downloaded:", len(page_text))
+
+    validate_source_page(page_text, label)
+
+    return page_text
+
+
+def download_optional_page(url, label):
+    """
+    Download an additional source page.
+
+    This source is supplementary. If it is blocked or unavailable,
+    the existing team and results sources can still be used.
+    """
+    try:
+        response = requests.get(
+            url,
+            timeout=60,
+            headers=REQUEST_HEADERS
+        )
+
+        response.raise_for_status()
+        page_text = response.text
+
+        print(f"{label} characters downloaded:", len(page_text))
+
+        validate_source_page(page_text, label)
+
+        return page_text
+
+    except Exception as error:
+        print()
+        print(f"WARNING: Could not use {label}.")
+        print("Reason:", error)
+        print("Continuing with the other validated sources.")
+
+        return None
+
+
 # ------------------------------------------------------------
 # MAIN PROCESS
 # ------------------------------------------------------------
@@ -653,35 +740,28 @@ print("Existing future fixtures read:", len(existing_fixtures))
 print()
 print("Downloading Full-Time team page...")
 
-response = requests.get(
+text = download_required_page(
     TEAM_PAGE_URL,
-    timeout=60,
-    headers={"User-Agent": "Mozilla/5.0"}
+    "Full-Time team page"
 )
-
-response.raise_for_status()
-text = response.text
-
-print("Team page characters downloaded:", len(text))
-
-validate_source_page(text, "Full-Time team page")
 
 
 print()
 print("Downloading Full-Time results page...")
 
-results_response = requests.get(
+results_text = download_required_page(
     RESULTS_PAGE_URL,
-    timeout=60,
-    headers={"User-Agent": "Mozilla/5.0"}
+    "Full-Time results page"
 )
 
-results_response.raise_for_status()
-results_text = results_response.text
 
-print("Results page characters downloaded:", len(results_text))
+print()
+print("Downloading Full-Time all-fixtures page...")
 
-validate_source_page(results_text, "Full-Time results page")
+all_fixtures_text = download_optional_page(
+    ALL_FIXTURES_PAGE_URL,
+    "Full-Time all-fixtures page"
+)
 
 
 print()
@@ -700,25 +780,58 @@ results_page_results = parse_results(results_text)
 print("Results page results found:", len(results_page_results))
 
 
+all_fixtures_page_results = []
+
+if all_fixtures_text:
+    print()
+    print("PARSING RESULTS FROM ALL-FIXTURES PAGE...")
+
+    all_fixtures_page_results = parse_results(all_fixtures_text)
+
+    print(
+        "All-fixtures page results found:",
+        len(all_fixtures_page_results)
+    )
+
+
 # Combine old and newly discovered results.
 all_results = (
     existing_results
     + team_page_results
     + results_page_results
+    + all_fixtures_page_results
 )
 
 results = deduplicate_results(all_results)
 
 
-# Parse newly discovered fixtures.
-fresh_fixtures = parse_future_fixtures(text)
+# Parse newly discovered fixtures from the team page.
+team_page_fixtures = parse_future_fixtures(text)
 
 print()
-print("New future fixtures found:", len(fresh_fixtures))
+print("New future fixtures found on team page:", len(team_page_fixtures))
 
 
-# Preserve existing fixtures, but validate them below.
-all_fixtures = existing_fixtures + fresh_fixtures
+# Parse additional fixtures from the all-fixtures page.
+all_fixtures_page_fixtures = []
+
+if all_fixtures_text:
+    all_fixtures_page_fixtures = parse_future_fixtures(
+        all_fixtures_text
+    )
+
+print(
+    "New future fixtures found on all-fixtures page:",
+    len(all_fixtures_page_fixtures)
+)
+
+
+# Preserve existing fixtures and combine them with both new sources.
+all_fixtures = (
+    existing_fixtures
+    + team_page_fixtures
+    + all_fixtures_page_fixtures
+)
 
 fixtures = deduplicate_fixtures(all_fixtures)
 
@@ -740,7 +853,7 @@ removed_as_results = fixtures_before_result_filter - len(fixtures)
 
 if removed_as_results:
     print(
-        "Existing fixtures removed because results are now available:",
+        "Fixtures removed because results are now available:",
         removed_as_results
     )
 
@@ -774,15 +887,6 @@ results = [
     result for result in results
     if not same_team(result["home"], result["away"])
 ]
-
-
-# Do not publish a results-only calendar if all future fixtures
-# have disappeared from both the old calendar and the new source.
-if not fixtures:
-    raise RuntimeError(
-        "No valid future fixtures remain after filtering. "
-        "The existing calendar has NOT been overwritten."
-    )
 
 
 print()
