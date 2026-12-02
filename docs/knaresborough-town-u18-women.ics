@@ -98,10 +98,34 @@ SUMMARY:Knaresborough Town U18 Women v Fulford Football Club U18 Ladies
 DESCRIPTION:Upcoming fixture
 END:VEVENT
 BEGIN:VEVENT
+UID:160127_1400_KnaresboroughTownU18Women_FulfordFootballClubU18Ladies@knaresborough-town-u18-calendar
+DTSTART;TZID=Europe/London:20270116T140000
+DTEND;TZID=Europe/London:20270116T160000
+SUMMARY:Knaresborough Town U18 Women v Fulford Football Club U18 Ladies
+DESCRIPTION:Upcoming fixture
+URL:https://fulltime.thefa.com/displayFixture.html?id=31252033
+END:VEVENT
+BEGIN:VEVENT
 UID:230127_1030_WiggintonGrasshoppersU17Girls_KnaresboroughTownU18Women@knaresborough-town-u18-calendar
 DTSTART;TZID=Europe/London:20270123T103000
 DTEND;TZID=Europe/London:20270123T123000
 SUMMARY:Wigginton Grasshoppers U17 Girls v Knaresborough Town U18 Women
 DESCRIPTION:Upcoming fixture
+END:VEVENT
+BEGIN:VEVENT
+UID:300127_1030_KnaresboroughTownU18Women_BISHOPTHORPEWHITEROSEFCU17Girls@knaresborough-town-u18-calendar
+DTSTART;TZID=Europe/London:20270130T103000
+DTEND;TZID=Europe/London:20270130T123000
+SUMMARY:Knaresborough Town U18 Women v BISHOPTHORPE WHITE ROSE FC U17 Girls
+DESCRIPTION:Upcoming fixture
+URL:https://fulltime.thefa.com/displayFixture.html?id=31256299
+END:VEVENT
+BEGIN:VEVENT
+UID:060227_1030_HAMILTONPANTHERSJUNIORSU18Girls_KnaresboroughTownU18Women@knaresborough-town-u18-calendar
+DTSTART;TZID=Europe/London:20270206T103000
+DTEND;TZID=Europe/London:20270206T123000
+SUMMARY:HAMILTON PANTHERS JUNIORS U18 Girls v Knaresborough Town U18 Women
+DESCRIPTION:Upcoming fixture
+URL:https://fulltime.thefa.com/displayFixture.html?id=31256302
 END:VEVENT
 END:VCALENDAR
