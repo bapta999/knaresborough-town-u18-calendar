@@ -315,6 +315,7 @@ def parse_results(text):
         if not is_our_team(home) and not is_our_team(away):
             continue
 
+        # Reject incorrectly parsed self-versus-self results.
         if same_team(home, away):
             print(
                 "Ignoring invalid self-versus-self result:",
@@ -361,6 +362,7 @@ def parse_future_fixtures(text):
         if not is_our_team(home) and not is_our_team(away):
             continue
 
+        # Reject incorrectly parsed self-versus-self fixtures.
         if same_team(home, away):
             print(
                 "Ignoring invalid self-versus-self fixture:",
@@ -469,6 +471,7 @@ def parse_existing_events():
         if not is_our_team(home) and not is_our_team(away):
             continue
 
+        # Reject any invalid self-versus-self event already in the ICS.
         if same_team(home, away):
             print(
                 "Ignoring invalid existing self-versus-self event:",
@@ -599,6 +602,8 @@ def deduplicate_results(all_results):
 
         key = fixture_result_key(result)
 
+        # Keep the first version encountered. Existing results are
+        # considered first, followed by the team page and results page.
         if key not in unique_results:
             unique_results[key] = result
 
@@ -679,8 +684,8 @@ def download_optional_page(url, label):
     """
     Download an additional source page.
 
-    This source is supplementary. If it is blocked or unavailable,
-    the existing team and results sources can still be used.
+    If it is blocked or unavailable, the other sources can still
+    be used. Existing calendar events are retained where appropriate.
     """
     try:
         response = requests.get(
@@ -788,7 +793,7 @@ text = download_required_page(
 print()
 print("Downloading Full-Time results page...")
 
-results_text = download_required_page(
+results_text = download_optional_page(
     RESULTS_PAGE_URL,
     "Full-Time results page"
 )
@@ -814,12 +819,17 @@ team_page_results = parse_results(text)
 print("Team page results found:", len(team_page_results))
 
 
-print()
-print("PARSING RESULTS FROM RESULTS PAGE...")
+results_page_results = []
 
-results_page_results = parse_results(results_text)
+if results_text:
+    print()
+    print("PARSING RESULTS FROM RESULTS PAGE...")
 
-print("Results page results found:", len(results_page_results))
+    results_page_results = parse_results(results_text)
+
+    print("Results page results found:", len(results_page_results))
+else:
+    print("Results page unavailable; retaining existing results.")
 
 
 all_fixtures_page_results = []
