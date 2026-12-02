@@ -15,8 +15,6 @@ RESULTS_URL = (
     "&selectedSeason=158072627"
 )
 
-# This page includes fixtures related to the team across competitions,
-# rather than being restricted to the league fixture group.
 ALL_FIXTURES_URL = (
     "https://fulltime.thefa.com/fixtures.html"
     "?selectedSeason=158072627"
@@ -98,7 +96,6 @@ def result_identity_name(name):
     """
     name = normalise_team_name(name).upper()
 
-    # Handle the two Fulford naming variations seen in the results.
     if (
         "FULFORD" in name
         and re.search(r'\bU18\b', name)
@@ -318,7 +315,6 @@ def parse_results(text):
         if not is_our_team(home) and not is_our_team(away):
             continue
 
-        # Reject incorrectly parsed self-versus-self results.
         if same_team(home, away):
             print(
                 "Ignoring invalid self-versus-self result:",
@@ -365,7 +361,6 @@ def parse_future_fixtures(text):
         if not is_our_team(home) and not is_our_team(away):
             continue
 
-        # Reject incorrectly parsed self-versus-self fixtures.
         if same_team(home, away):
             print(
                 "Ignoring invalid self-versus-self fixture:",
@@ -474,7 +469,6 @@ def parse_existing_events():
         if not is_our_team(home) and not is_our_team(away):
             continue
 
-        # Reject any invalid self-versus-self event already in the ICS.
         if same_team(home, away):
             print(
                 "Ignoring invalid existing self-versus-self event:",
@@ -605,8 +599,6 @@ def deduplicate_results(all_results):
 
         key = fixture_result_key(result)
 
-        # Keep the first version encountered. Existing results are
-        # considered first, followed by the team page and results page.
         if key not in unique_results:
             unique_results[key] = result
 
@@ -715,6 +707,53 @@ def download_optional_page(url, label):
         return None
 
 
+def diagnose_all_fixtures_page(text):
+    """
+    Print the raw all-fixtures page content around every occurrence
+    of Knaresborough, so we can see how the missing cup fixture
+    is represented.
+    """
+    print()
+    print("=" * 70)
+    print("ALL-FIXTURES PAGE DIAGNOSTICS")
+    print("=" * 70)
+
+    lines = text.splitlines()
+
+    matching_indexes = [
+        i for i, line in enumerate(lines)
+        if "knaresborough" in line.lower()
+    ]
+
+    print("Total lines in page:", len(lines))
+    print("Lines containing Knaresborough:", len(matching_indexes))
+
+    if not matching_indexes:
+        print("No occurrences of Knaresborough found.")
+        return
+
+    printed_indexes = set()
+
+    for match_number, index in enumerate(matching_indexes, start=1):
+        print()
+        print(f"--- MATCH {match_number} (line {index + 1}) ---")
+
+        start = max(0, index - 2)
+        end = min(len(lines), index + 3)
+
+        for line_index in range(start, end):
+            if line_index in printed_indexes:
+                continue
+
+            print(f"{line_index + 1}: {lines[line_index]}")
+            printed_indexes.add(line_index)
+
+    print()
+    print("=" * 70)
+    print("END ALL-FIXTURES PAGE DIAGNOSTICS")
+    print("=" * 70)
+
+
 # ------------------------------------------------------------
 # MAIN PROCESS
 # ------------------------------------------------------------
@@ -762,6 +801,9 @@ all_fixtures_text = download_optional_page(
     ALL_FIXTURES_PAGE_URL,
     "Full-Time all-fixtures page"
 )
+
+if all_fixtures_text:
+    diagnose_all_fixtures_page(all_fixtures_text)
 
 
 print()
