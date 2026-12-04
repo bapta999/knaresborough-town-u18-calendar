@@ -1,4 +1,3 @@
-
 import re
 import requests
 from pathlib import Path
@@ -52,20 +51,23 @@ REQUEST_HEADERS = {
 
 
 # Confirmed County Cup fixture.
-# This is used as a fallback while the Full-Time all-fixtures
-# page is blocked. If the source supplies the same fixture,
-# deduplication will keep only one calendar event.
+# This remains as a fallback in case the Full-Time source
+# becomes unavailable again.
+#
+# When the source supplies the same fixture, its team name,
+# kick-off time and URL take precedence. The manual venue
+# information is retained.
 MANUAL_CUP_FIXTURES = [
     {
         "date": "05/12/26",
         "time": "10:00",
         "home": "Knaresborough Town U18 Women",
-        "away": "Pontefract Wildcats U18 Whites",
+        "away": "Pontefract Wildcats U17 Whites",
         "home_score": None,
         "away_score": None,
         "url": "",
         "location": "Celtic Park",
-        "competition": "County Cup",
+        "competition": "County FA U18 GIRLS Minor Cup",
     }
 ]
 
@@ -362,21 +364,53 @@ def parse_results(text):
 
 
 def parse_future_fixtures(text):
+    """
+    Parse future fixtures from the Full-Time all-fixtures table.
+
+    The normal league rows contain team badge image alt text.
+    County Cup rows can have an empty away-team badge, so the
+    team names must be read from the actual table columns.
+
+    Expected table columns:
+      1 Type
+      2 Date / Time
+      3 Home Team
+      4 Home badge
+      5 VS
+      6 Away badge
+      7 Away Team
+      8 Venue
+      9 Competition
+      10 Status / Notes
+    """
     fixtures = []
 
     for line in text.splitlines():
+        if "|" not in line:
+            continue
+
+        cells = [
+            clean_name(cell)
+            for cell in line.split("|")
+        ]
+
+        # The leading and trailing pipe characters create empty
+        # cells at the start and end of the split.
+        if len(cells) < 10:
+            continue
+
         date_text, time_text = parse_date_time(line)
 
-        if not date_text:
+        if not date_text or not time_text:
             continue
 
-        if not re.search(r'\s(?:VS|v)\s', line):
+        if not re.search(r'\bVS\b', line, flags=re.IGNORECASE):
             continue
 
-        if re.search(r'\|\s*\d+\s*[-–]\s*\d+\s*\|', line):
-            continue
-
-        home, away = extract_teams(line)
+        # Read the home and away teams from their actual columns.
+        # This works even when one of the badge images is missing.
+        home = normalise_team_name(cells[3])
+        away = normalise_team_name(cells[7])
 
         if not home or not away:
             continue
@@ -396,16 +430,45 @@ def parse_future_fixtures(text):
             )
             continue
 
+        fixture_url = find_fixture_url(line)
+
+        row_type = cells[1].upper()
+        venue = cells[8]
+        competition_cell = cells[9]
+
+        # The County Cup row has a different fixture URL and
+        # a CC type marker. Do not mistake a team name repeated
+        # in the venue column for an actual venue.
+        is_county_cup = (
+            row_type.startswith("CC")
+            or "displayCountyFixture" in fixture_url
+            or "COUNTY" in competition_cell.upper()
+        )
+
+        location = ""
+
+        if venue and not is_our_team(venue):
+            location = venue
+
+        competition = ""
+
+        if is_county_cup:
+            competition = (
+                competition_cell
+                if competition_cell
+                else "County Cup"
+            )
+
         fixtures.append({
             "date": date_text,
             "time": time_text,
-            "home": normalise_team_name(home),
-            "away": normalise_team_name(away),
+            "home": home,
+            "away": away,
             "home_score": None,
             "away_score": None,
-            "url": find_fixture_url(line),
-            "location": "",
-            "competition": "",
+            "url": fixture_url,
+            "location": location,
+            "competition": competition,
         })
 
     return fixtures
@@ -683,19 +746,22 @@ def deduplicate_fixtures(all_fixtures):
     """
     Deduplicate fixtures by date and team identity.
 
-    Kick-off time is deliberately excluded. This prevents the
-    same fixture appearing twice when one source lists 10:30
-    and another lists 14:00.
+    Kick-off time is excluded from the identity because source
+    pages can show different times for the same fixture.
 
-    If a later copy contains venue or competition information
-    missing from the first copy, that information is retained.
+    When a later source record has a Full-Time URL, it is treated
+    as the current source record and its kick-off time and team
+    display names take precedence over an older saved event.
+
+    Existing manual venue information is retained if the source
+    record does not supply a valid venue.
     """
     unique_fixtures = {}
 
     for fixture in all_fixtures:
         if same_team(fixture["home"], fixture["away"]):
             print(
-                "Ignoring self-versus-self fixture:",
+                "Ignoring invalid self-versus-self fixture:",
                 fixture["date"],
                 fixture["time"],
                 fixture["home"],
@@ -708,16 +774,22 @@ def deduplicate_fixtures(all_fixtures):
 
         if key not in unique_fixtures:
             unique_fixtures[key] = fixture
+
         else:
             existing = unique_fixtures[key]
+
+            # A record with a source URL is more authoritative
+            # than an old event read from the existing calendar.
+            if fixture.get("url"):
+                existing["time"] = fixture["time"]
+                existing["home"] = fixture["home"]
+                existing["away"] = fixture["away"]
+                existing["url"] = fixture["url"]
 
             if not existing.get("location") and fixture.get("location"):
                 existing["location"] = fixture["location"]
 
-            if (
-                not existing.get("competition")
-                and fixture.get("competition")
-            ):
+            if fixture.get("competition"):
                 existing["competition"] = fixture["competition"]
 
             if not existing.get("url") and fixture.get("url"):
@@ -869,7 +941,7 @@ print("Existing future fixtures read:", len(existing_fixtures))
 print()
 print("Downloading Full-Time team page...")
 
-# The team page is now optional.
+# The team page is optional.
 # Jina can return 401 or another error. If that happens, continue
 # with the existing calendar and the other available sources.
 text = download_optional_page(
@@ -974,8 +1046,9 @@ print(
 
 
 # Preserve existing fixtures and combine them with both new sources.
-# The manual cup fixture is included as a fallback. If the source
-# successfully supplies the same fixture, deduplication merges them.
+# The manual cup fixture remains as a fallback. If the source
+# supplies the same fixture, deduplication uses the source's
+# team names, kick-off time and URL, while retaining the manual venue.
 all_fixtures = (
     existing_fixtures
     + team_page_fixtures
