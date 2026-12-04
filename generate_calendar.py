@@ -114,6 +114,11 @@ def result_identity_name(name):
       Fulford U18 Girls
       Fulford Football Club U18 Ladies
 
+    Pontefract Wildcats also appears with different age-group
+    labels for the same County Cup fixture:
+      Pontefract Wildcats U17 Whites
+      Pontefract Wildcats U18 Whites
+
     These are treated as the same opponent for deduplication.
     """
     name = normalise_team_name(name).upper()
@@ -123,6 +128,12 @@ def result_identity_name(name):
         and re.search(r'\bU18\b', name)
     ):
         return "FULFORD U18"
+
+    if (
+        "PONTEFRACT WILDCATS" in name
+        and "WHITES" in name
+    ):
+        return "PONTEFRACT WILDCATS WHITES"
 
     for word in (
         r'\bFC\b',
