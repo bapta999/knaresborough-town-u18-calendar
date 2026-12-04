@@ -869,10 +869,20 @@ print("Existing future fixtures read:", len(existing_fixtures))
 print()
 print("Downloading Full-Time team page...")
 
-text = download_required_page(
+# The team page is now optional.
+# Jina can return 401 or another error. If that happens, continue
+# with the existing calendar and the other available sources.
+text = download_optional_page(
     TEAM_PAGE_URL,
     "Full-Time team page"
 )
+
+if text is None:
+    print(
+        "Team page unavailable; using existing calendar "
+        "and any other available sources."
+    )
+    text = ""
 
 
 print()
