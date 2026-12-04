@@ -1,3 +1,4 @@
+
 import re
 import requests
 from pathlib import Path
@@ -48,6 +49,25 @@ LONDON_TZ = ZoneInfo("Europe/London")
 REQUEST_HEADERS = {
     "User-Agent": "Mozilla/5.0"
 }
+
+
+# Confirmed County Cup fixture.
+# This is used as a fallback while the Full-Time all-fixtures
+# page is blocked. If the source supplies the same fixture,
+# deduplication will keep only one calendar event.
+MANUAL_CUP_FIXTURES = [
+    {
+        "date": "05/12/26",
+        "time": "10:00",
+        "home": "Knaresborough Town U18 Women",
+        "away": "Pontefract Wildcats U18 Whites",
+        "home_score": None,
+        "away_score": None,
+        "url": "",
+        "location": "Celtic Park",
+        "competition": "County Cup",
+    }
+]
 
 
 def clean_name(value):
@@ -334,6 +354,8 @@ def parse_results(text):
             "home_score": int(score_match.group(1)),
             "away_score": int(score_match.group(2)),
             "url": find_fixture_url(line),
+            "location": "",
+            "competition": "",
         })
 
     return results
@@ -382,6 +404,8 @@ def parse_future_fixtures(text):
             "home_score": None,
             "away_score": None,
             "url": find_fixture_url(line),
+            "location": "",
+            "competition": "",
         })
 
     return fixtures
@@ -423,6 +447,18 @@ def parse_existing_events():
 
         start_match = re.search(
             r'^DTSTART[^:]*:(\d{8})T(\d{6})',
+            event,
+            flags=re.MULTILINE
+        )
+
+        location_match = re.search(
+            r'^LOCATION:(.*)$',
+            event,
+            flags=re.MULTILINE
+        )
+
+        description_match = re.search(
+            r'^DESCRIPTION:(.*)$',
             event,
             flags=re.MULTILINE
         )
@@ -482,6 +518,11 @@ def parse_existing_events():
             )
             continue
 
+        description = (
+            unescape_ics(description_match.group(1).strip())
+            if description_match else ""
+        )
+
         preserved.append({
             "date": dt.strftime("%d/%m/%y"),
             "time": dt.strftime("%H:%M"),
@@ -490,6 +531,15 @@ def parse_existing_events():
             "home_score": home_score,
             "away_score": away_score,
             "url": "",
+            "location": (
+                unescape_ics(location_match.group(1).strip())
+                if location_match else ""
+            ),
+            "competition": (
+                "County Cup"
+                if "County Cup" in description
+                else ""
+            ),
         })
 
     return preserved
@@ -499,10 +549,13 @@ def validate_source_page(text, label):
     """
     Jina can return a short CAPTCHA/block page with HTTP 200.
     Do not mistake that for a valid page containing no fixtures.
+
+    The all-fixtures page is allowed to be shorter than the other
+    pages, provided it contains the expected team and fixture data.
     """
     lowered = text.lower()
 
-    if len(text.strip()) < 5000:
+    if len(text.strip()) < 500:
         raise RuntimeError(
             f"{label} is only {len(text)} characters; "
             "likely a block/challenge page."
@@ -531,6 +584,22 @@ def validate_source_page(text, label):
         raise RuntimeError(
             f"{label} appears to be blocked: {', '.join(found)}."
         )
+
+    # A short page may still be a valid, compact fixture table.
+    # Require an actual date and a team-versus-team row.
+    if len(text.strip()) < 5000:
+        has_date = bool(
+            re.search(r'\d{2}/\d{2}/\d{2,4}', text)
+        )
+        has_teams = bool(
+            re.search(r'\b(?:VS|v)\b', text, flags=re.IGNORECASE)
+        )
+
+        if not (has_date and has_teams):
+            raise RuntimeError(
+                f"{label} is only {len(text)} characters and "
+                "does not contain recognisable fixture rows."
+            )
 
 
 def parse_datetime(date_text, time_text):
@@ -612,7 +681,14 @@ def deduplicate_results(all_results):
 
 def deduplicate_fixtures(all_fixtures):
     """
-    Deduplicate fixtures by date, time and team identity.
+    Deduplicate fixtures by date and team identity.
+
+    Kick-off time is deliberately excluded. This prevents the
+    same fixture appearing twice when one source lists 10:30
+    and another lists 14:00.
+
+    If a later copy contains venue or competition information
+    missing from the first copy, that information is retained.
     """
     unique_fixtures = {}
 
@@ -628,15 +704,24 @@ def deduplicate_fixtures(all_fixtures):
             )
             continue
 
-        key = (
-            fixture["date"],
-            fixture["time"],
-            result_identity_name(fixture["home"]),
-            result_identity_name(fixture["away"])
-        )
+        key = fixture_result_key(fixture)
 
         if key not in unique_fixtures:
             unique_fixtures[key] = fixture
+        else:
+            existing = unique_fixtures[key]
+
+            if not existing.get("location") and fixture.get("location"):
+                existing["location"] = fixture["location"]
+
+            if (
+                not existing.get("competition")
+                and fixture.get("competition")
+            ):
+                existing["competition"] = fixture["competition"]
+
+            if not existing.get("url") and fixture.get("url"):
+                existing["url"] = fixture["url"]
 
     return list(unique_fixtures.values())
 
@@ -879,10 +964,13 @@ print(
 
 
 # Preserve existing fixtures and combine them with both new sources.
+# The manual cup fixture is included as a fallback. If the source
+# successfully supplies the same fixture, deduplication merges them.
 all_fixtures = (
     existing_fixtures
     + team_page_fixtures
     + all_fixtures_page_fixtures
+    + MANUAL_CUP_FIXTURES
 )
 
 fixtures = deduplicate_fixtures(all_fixtures)
@@ -960,6 +1048,14 @@ for fixture in fixtures:
     print(
         f'{fixture["date"]} {fixture["time"]} - '
         f'{fixture["home"]} v {fixture["away"]}'
+        + (
+            f' | Venue: {fixture["location"]}'
+            if fixture.get("location") else ""
+        )
+        + (
+            f' | {fixture["competition"]}'
+            if fixture.get("competition") else ""
+        )
     )
 
 
@@ -1018,7 +1114,11 @@ for event in events:
         description = "Result"
     else:
         summary = f'{event["home"]} v {event["away"]}'
-        description = "Upcoming fixture"
+
+        if event.get("competition"):
+            description = f'{event["competition"]} fixture'
+        else:
+            description = "Upcoming fixture"
 
     lines.extend([
         "BEGIN:VEVENT",
@@ -1028,6 +1128,11 @@ for event in events:
         f"SUMMARY:{escape_ics(summary)}",
         f"DESCRIPTION:{escape_ics(description)}",
     ])
+
+    if event.get("location"):
+        lines.append(
+            f'LOCATION:{escape_ics(event["location"])}'
+        )
 
     if event.get("url"):
         lines.append(f'URL:{event["url"]}')
