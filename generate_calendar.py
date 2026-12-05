@@ -1,3 +1,4 @@
+
 import re
 import requests
 from pathlib import Path
@@ -50,23 +51,38 @@ REQUEST_HEADERS = {
 }
 
 
-# Confirmed County Cup fixture.
-# This remains as a fallback in case the Full-Time source
-# becomes unavailable again.
-#
-# When the source supplies the same fixture, its team name,
-# kick-off time and URL take precedence. The manual venue
-# information is retained.
-MANUAL_CUP_FIXTURES = [
+# Manually confirmed County Cup result.
+# This is included first so it takes priority over any
+# incomplete or inconsistent result from the source pages.
+MANUAL_CUP_RESULTS = [
     {
         "date": "05/12/26",
         "time": "10:00",
         "home": "Knaresborough Town U18 Women",
         "away": "Pontefract Wildcats U17 Whites",
+        "home_score": 2,
+        "away_score": 0,
+        "url": "",
+        "location": "Celtic Park",
+        "competition": "County FA U18 GIRLS Minor Cup",
+    }
+]
+
+
+# Manually confirmed next County Cup fixture.
+# Pontefract Collieries are the home side.
+# Kick-off time is assumed to be 10:00.
+# Venue has not yet been confirmed.
+MANUAL_CUP_FIXTURES = [
+    {
+        "date": "02/01/27",
+        "time": "10:00",
+        "home": "Pontefract Collieries",
+        "away": "Knaresborough Town U18 Women",
         "home_score": None,
         "away_score": None,
         "url": "",
-        "location": "Celtic Park",
+        "location": "",
         "competition": "County FA U18 GIRLS Minor Cup",
     }
 ]
@@ -745,8 +761,8 @@ def deduplicate_results(all_results):
 
         key = fixture_result_key(result)
 
-        # Keep the first version encountered. Existing results are
-        # considered first, followed by the team page and results page.
+        # Keep the first version encountered. Manual results are
+        # placed first in the combined list and therefore take priority.
         if key not in unique_results:
             unique_results[key] = result
 
@@ -1024,9 +1040,12 @@ if all_fixtures_text:
     )
 
 
-# Combine old and newly discovered results.
+# Combine results.
+# Manual results are deliberately first so that the confirmed
+# 2-0 cup result takes priority over any conflicting source record.
 all_results = (
-    existing_results
+    MANUAL_CUP_RESULTS
+    + existing_results
     + team_page_results
     + results_page_results
     + all_fixtures_page_results
@@ -1057,9 +1076,7 @@ print(
 
 
 # Preserve existing fixtures and combine them with both new sources.
-# The manual cup fixture remains as a fallback. If the source
-# supplies the same fixture, deduplication uses the source's
-# team names, kick-off time and URL, while retaining the manual venue.
+# The manually confirmed January cup fixture is included as a fallback.
 all_fixtures = (
     existing_fixtures
     + team_page_fixtures
