@@ -84,6 +84,7 @@ DTEND;TZID=Europe/London:20261212T123000
 SUMMARY:Knaresborough Town U18 Women v Fulford Football Club U18 Ladies
 DESCRIPTION:Upcoming fixture
 LOCATION:ARMY FOUNDATION COLLEGE
+URL:https://fulltime.thefa.com/displayFixture.html?id=30325660
 END:VEVENT
 BEGIN:VEVENT
 UID:020127_1000_PontefractCollieries_KnaresboroughTownU18Women@knaresborough-town-u18-calendar
@@ -93,12 +94,22 @@ SUMMARY:Pontefract Collieries v Knaresborough Town U18 Women
 DESCRIPTION:County FA U18 GIRLS Minor Cup fixture
 END:VEVENT
 BEGIN:VEVENT
+UID:020127_1000_PontefractCollieriesU17GirlsBlues_KnaresboroughTownU18Women@knaresborough-town-u18-calendar
+DTSTART;TZID=Europe/London:20270102T100000
+DTEND;TZID=Europe/London:20270102T120000
+SUMMARY:Pontefract Collieries U17 Girls Blues v Knaresborough Town U18 Women
+DESCRIPTION:County FA U18 GIRLS Minor Cup fixture
+LOCATION:Pontefract Collieries U13 Girls
+URL:https://fulltime.thefa.com/displayCountyFixture.html?id=31262279&league=
+END:VEVENT
+BEGIN:VEVENT
 UID:090127_1030_DunningtonU18_KnaresboroughTownU18Women@knaresborough-town-u18-calendar
 DTSTART;TZID=Europe/London:20270109T103000
 DTEND;TZID=Europe/London:20270109T123000
 SUMMARY:Dunnington U18 v Knaresborough Town U18 Women
 DESCRIPTION:Upcoming fixture
 LOCATION:DUNNINGTON PLAYING FIELDS ASSOCIATION 11v11 Pitch 1
+URL:https://fulltime.thefa.com/displayFixture.html?id=30325657
 END:VEVENT
 BEGIN:VEVENT
 UID:160127_1400_KnaresboroughTownU18Women_FulfordFootballClubU18Ladies@knaresborough-town-u18-calendar
@@ -107,6 +118,7 @@ DTEND;TZID=Europe/London:20270116T160000
 SUMMARY:Knaresborough Town U18 Women v Fulford Football Club U18 Ladies
 DESCRIPTION:Upcoming fixture
 LOCATION:KNARESBOROUGH CELTIC FOOTBALL CLUB
+URL:https://fulltime.thefa.com/displayFixture.html?id=31252033
 END:VEVENT
 BEGIN:VEVENT
 UID:230127_1030_WiggintonGrasshoppersU17Girls_KnaresboroughTownU18Women@knaresborough-town-u18-calendar
@@ -115,6 +127,7 @@ DTEND;TZID=Europe/London:20270123T123000
 SUMMARY:Wigginton Grasshoppers U17 Girls v Knaresborough Town U18 Women
 DESCRIPTION:Upcoming fixture
 LOCATION:THE WIGGINTON SPORTS AND PLAYING FIELDS 11 v 11 Pitch 1
+URL:https://fulltime.thefa.com/displayFixture.html?id=30325667
 END:VEVENT
 BEGIN:VEVENT
 UID:300127_1030_KnaresboroughTownU18Women_BISHOPTHORPEWHITEROSEFCU17Girls@knaresborough-town-u18-calendar
@@ -123,6 +136,7 @@ DTEND;TZID=Europe/London:20270130T123000
 SUMMARY:Knaresborough Town U18 Women v BISHOPTHORPE WHITE ROSE FC U17 Girls
 DESCRIPTION:Upcoming fixture
 LOCATION:KNARESBOROUGH CELTIC FOOTBALL CLUB
+URL:https://fulltime.thefa.com/displayFixture.html?id=31256299
 END:VEVENT
 BEGIN:VEVENT
 UID:060227_1030_HAMILTONPANTHERSJUNIORSU18Girls_KnaresboroughTownU18Women@knaresborough-town-u18-calendar
@@ -131,5 +145,6 @@ DTEND;TZID=Europe/London:20270206T123000
 SUMMARY:HAMILTON PANTHERS JUNIORS U18 Girls v Knaresborough Town U18 Women
 DESCRIPTION:Upcoming fixture
 LOCATION:LITTLE KNAVESMIRE (HAMILTON PANTHERS) 11 v 11 Pitch 1
+URL:https://fulltime.thefa.com/displayFixture.html?id=31256302
 END:VEVENT
 END:VCALENDAR
