@@ -78,15 +78,6 @@ DESCRIPTION:Result
 LOCATION:Celtic Park
 END:VEVENT
 BEGIN:VEVENT
-UID:121226_1030_KnaresboroughTownU18Women_FulfordFootballClubU18Ladies@knaresborough-town-u18-calendar
-DTSTART;TZID=Europe/London:20261212T103000
-DTEND;TZID=Europe/London:20261212T123000
-SUMMARY:Knaresborough Town U18 Women v Fulford Football Club U18 Ladies
-DESCRIPTION:Upcoming fixture
-LOCATION:ARMY FOUNDATION COLLEGE
-URL:https://fulltime.thefa.com/displayFixture.html?id=30325660
-END:VEVENT
-BEGIN:VEVENT
 UID:020127_1000_PontefractCollieries_KnaresboroughTownU18Women@knaresborough-town-u18-calendar
 DTSTART;TZID=Europe/London:20270102T100000
 DTEND;TZID=Europe/London:20270102T120000
